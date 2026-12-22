@@ -151,6 +151,24 @@ function setTaskStatus(rawId, status) {
   console.log(`Task ${id} marked as ${status}.`);
 }
 
+function listTasks(status) {
+  if (status !== undefined && !VALID_STATUSES.has(status)) {
+    return fail(`Invalid status "${status}". Use: todo, in-progress, or done.`);
+  }
+
+  const tasks = loadTasks();
+  const filtered = status ? tasks.filter((t) => t.status === status) : tasks;
+
+  if (filtered.length === 0) {
+    console.log("No tasks found.");
+    return;
+  }
+
+  for (const task of filtered) {
+    console.log(`${task.id}. [${task.status}] ${task.description}`);
+  }
+}
+
 function printUsage() {
   console.log(`Usage: task-cli <command> [arguments]
 
@@ -183,7 +201,13 @@ function main() {
       case "mark-done":
         setTaskStatus(args[0], "done");
         break;
+      case "list":
+        listTasks(args[0]);
+        break;
       default:
+        if (command) {
+          console.error(`Error: Unknown command "${command}".\n`);
+        }
         printUsage();
         process.exitCode = 1;
     }
