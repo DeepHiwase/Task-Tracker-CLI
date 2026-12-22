@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const TASKS_FILE = path.join(process.cwd(), "tasks.json");
+const VALID_STATUSES = new Set(["todo", "in-progress", "done"]);
 
 function fail(message) {
   console.error(`Error: ${message}`);
@@ -128,6 +129,28 @@ function deleteTask(rawId) {
   console.log(`Task ${id} deleted successfully.`);
 }
 
+function setTaskStatus(rawId, status) {
+  if (!VALID_STATUSES.has(status)) {
+    return fail(`Invalid status "${status}". Use: todo, in-progress, or done.`);
+  }
+
+  const id = parseId(rawId);
+  if (id === null) {
+    return fail("Please provide a valid positive integer task ID.");
+  }
+
+  const tasks = loadTasks();
+  const index = findTaskIndex(tasks, id);
+  if (index === -1) {
+    return fail(`Task with ID ${id} not found.`);
+  }
+
+  tasks[index].status = status;
+  tasks[index].updatedAt = new Date().toISOString();
+  saveTasks(tasks);
+  console.log(`Task ${id} marked as ${status}.`);
+}
+
 function printUsage() {
   console.log(`Usage: task-cli <command> [arguments]
 
@@ -153,6 +176,12 @@ function main() {
         break;
       case "delete":
         deleteTask(args[0]);
+        break;
+      case "mark-in-progress":
+        setTaskStatus(args[0], "in-progress");
+        break;
+      case "mark-done":
+        setTaskStatus(args[0], "done");
         break;
       default:
         printUsage();
