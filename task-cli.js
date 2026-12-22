@@ -54,6 +54,18 @@ function saveTasks(tasks) {
   }
 }
 
+function parseId(rawId) {
+  const id = Number(rawId);
+  if (!rawId || !Number.isInteger(id) || id <= 0) {
+    return null;
+  }
+  return id;
+}
+
+function findTaskIndex(tasks, id) {
+  return tasks.findIndex((t) => t.id === id);
+}
+
 function addTask(description) {
   const trimmed = description.trim();
   if (!trimmed) {
@@ -76,6 +88,46 @@ function addTask(description) {
   console.log(`Task added successfully (ID: ${nextId})`);
 }
 
+function updateTask(rawId, description) {
+  const id = parseId(rawId);
+  if (id === null) {
+    return fail("Please provide a valid positive integer task ID.");
+  }
+
+  const trimmed = description.trim();
+  if (!trimmed) {
+    return fail("Task description cannot be empty.");
+  }
+
+  const tasks = loadTasks();
+  const index = findTaskIndex(tasks, id);
+  if (index === -1) {
+    return fail(`Task with ID ${id} not found.`);
+  }
+
+  tasks[index].description = trimmed;
+  tasks[index].updatedAt = new Date().toISOString();
+  saveTasks(tasks);
+  console.log(`Task ${id} updated successfully.`);
+}
+
+function deleteTask(rawId) {
+  const id = parseId(rawId);
+  if (id === null) {
+    return fail("Please provide a valid positive integer task ID.");
+  }
+
+  const tasks = loadTasks();
+  const index = findTaskIndex(tasks, id);
+  if (index === -1) {
+    return fail(`Task with ID ${id} not found.`);
+  }
+
+  tasks.splice(index, 1);
+  saveTasks(tasks);
+  console.log(`Task ${id} deleted successfully.`);
+}
+
 function printUsage() {
   console.log(`Usage: task-cli <command> [arguments]
 
@@ -95,6 +147,12 @@ function main() {
     switch (command) {
       case "add":
         addTask(args.join(" "));
+        break;
+      case "update":
+        updateTask(args[0], args.slice(1).join(" "));
+        break;
+      case "delete":
+        deleteTask(args[0]);
         break;
       default:
         printUsage();
